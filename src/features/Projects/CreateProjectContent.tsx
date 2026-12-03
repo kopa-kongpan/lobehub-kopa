@@ -267,7 +267,7 @@ const CreateProjectContent = memo<CreateProjectOptions>(({ fromFolder, onCreated
         <Button onClick={close}>{t('cancel', { ns: 'common' })}</Button>
         <Button
           loading={form.loading}
-          type="primary"
+          variant="primary"
           disabled={
             (fromFolder && !folder) ||
             !createInput ||

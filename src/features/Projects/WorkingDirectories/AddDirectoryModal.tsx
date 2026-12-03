@@ -89,7 +89,7 @@ function AddDirectoryContent({
         <Button
           disabled={!environmentId || !folder}
           loading={pending}
-          type="primary"
+          variant="primary"
           onClick={save}
         >
           {t('settings.addDirectory')}
@@ -104,9 +104,10 @@ export const openAddDirectoryModal = (
   options: AddDirectoryOptions = {},
 ) =>
   createModal({
-    title: t(options.deviceId ? 'settings.setDeviceDirectory' : 'settings.addDirectory', {
-      ns: 'project',
-    }),
+    title: t(
+      options.deviceId ? 'settings.setDeviceDirectory' : 'settings.addExecutionEnvironment',
+      { ns: 'project' },
+    ),
     content: (
       <AddDirectoryContent {...options} environmentId={environmentId} projectId={projectId} />
     ),

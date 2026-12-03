@@ -8,10 +8,10 @@ import {
   BrainCircuit,
   ChartColumnBigIcon,
   ChartPieIcon,
+  CodeXmlIcon,
   ContainerIcon,
   CreditCard,
   Database,
-  EllipsisIcon,
   EthernetPort,
   FlaskConical,
   GaugeIcon,
@@ -24,6 +24,7 @@ import {
   MonitorSmartphoneIcon,
   PaletteIcon,
   Sparkles,
+  Stethoscope,
   TagIcon,
   TerminalSquare,
   Trash2,
@@ -34,6 +35,7 @@ import {
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCodingPlansTab } from '@/business/client/hooks/useCodingPlansTab';
 import { type SettingsScope } from '@/features/SettingsSwitch/settingsScope';
 import { useElectronStore } from '@/store/electron';
 import { electronSyncSelectors } from '@/store/electron/selectors';
@@ -87,10 +89,6 @@ export const useCategory = () => {
   const remoteServerUrl = useElectronStore(electronSyncSelectors.remoteServerUrl);
   const enableOAuthApps = useUserStore(labPreferSelectors.enableOAuthApps);
   const enableWebhook = useServerConfigStore(serverConfigSelectors.enableWebhook);
-  // Advanced holds gateway mode and desktop diagnostics; on the web without
-  // gateway mode it would be an empty page.
-  const enableGatewayMode = useServerConfigStore(serverConfigSelectors.enableGatewayMode);
-  const showAdvanced = isDesktop || enableGatewayMode;
 
   const avatarUrl = useMemo(() => {
     if (!avatar) return undefined;
@@ -100,6 +98,7 @@ export const useCategory = () => {
     return avatar;
   }, [avatar, remoteServerUrl]);
   const enableBusinessFeatures = useServerConfigStore(serverConfigSelectors.enableBusinessFeatures);
+  const codingPlansTab = useCodingPlansTab();
   const categoryGroups: CategoryGroup[] = useMemo(() => {
     const groups: CategoryGroup[] = [];
 
@@ -150,53 +149,18 @@ export const useCategory = () => {
       title: t('group.profile'),
     });
 
-    // Machine and app preferences — low-frequency, so the sidebar starts it
-    // collapsed.
-    const systemItems: CategoryItem[] = [
-      isDesktop && {
-        icon: EthernetPort,
-        key: SettingsTabs.Proxy,
-        label: t('tab.proxy'),
-      },
-      isDesktop && {
-        icon: TerminalSquare,
-        key: SettingsTabs.SystemTools,
-        label: t('tab.systemTools'),
-      },
-      showAdvanced && {
-        icon: EllipsisIcon,
-        key: SettingsTabs.Advanced,
-        label: t('tab.advanced'),
-      },
-      enableOAuthApps && {
-        icon: AppWindowIcon,
-        key: SettingsTabs.OAuthApps,
-        label: tAuth('tab.oauthApps'),
-      },
-      {
-        icon: FlaskConical,
-        key: SettingsTabs.Labs,
-        label: tLabs('title'),
-      },
-      !hideDocs && {
-        icon: Info,
-        key: SettingsTabs.About,
-        label: t('tab.about'),
-      },
-    ].filter(Boolean) as CategoryItem[];
-
-    groups.push({
-      items: systemItems,
-      key: SettingsGroupKey.System,
-      scope: 'account',
-      title: t('group.systemDeveloper'),
-    });
-
     // ── Personal space settings: what the personal space owns and spends.
     // Workspaces keep their own copy under `/:workspaceSlug/settings/*`.
     if (enableBusinessFeatures) {
       const subscriptionItems: CategoryItem[] = [
         { icon: Map, key: SettingsTabs.Plans, label: tSubscription('tab.plans') },
+        // An optional business tab, sold alongside the subscription: listed
+        // only where its slot supplies a label.
+        codingPlansTab && {
+          icon: CodeXmlIcon,
+          key: SettingsTabs.CodingPlans,
+          label: codingPlansTab.label,
+        },
         // One entry for usage and balance: `/settings/credits` redirects into it.
         {
           icon: ChartPieIcon,
@@ -204,7 +168,7 @@ export const useCategory = () => {
           label: tSubscription('tab.usage'),
         },
         { icon: CreditCard, key: SettingsTabs.Billing, label: tSubscription('tab.billing') },
-      ];
+      ].filter(Boolean) as CategoryItem[];
 
       groups.push({
         items: subscriptionItems,
@@ -247,33 +211,7 @@ export const useCategory = () => {
       title: t('group.aiConfig'),
     });
 
-    // Connection group — the outside services the space's agents can reach.
-    const connectionItems: CategoryItem[] = [
-      // What connectors fire on their own: the event subscriptions agents made
-      // through them. Connectors themselves are managed in the Marketplace.
-      enableWebhook && {
-        icon: ZapIcon,
-        key: SettingsTabs.Automations,
-        label: t('tab.automations'),
-      },
-      // URLs outside systems call to wake an agent; made on each agent's page, managed here too.
-      enableWebhook && {
-        icon: WebhookIcon,
-        key: SettingsTabs.Webhooks,
-        label: t('tab.webhooks'),
-      },
-    ].filter(Boolean) as CategoryItem[];
-
-    // Every entry is conditional, so a self-hosted deployment may have none.
-    if (connectionItems.length > 0)
-      groups.push({
-        items: connectionItems,
-        key: SettingsGroupKey.Connection,
-        scope: 'space',
-        title: t('group.connection'),
-      });
-
-    // Resource group — where agents run.
+    // Resource group — where agents run, right after the Agent group that uses it.
     const resourceItems: CategoryItem[] = [
       {
         icon: MonitorSmartphoneIcon,
@@ -303,6 +241,32 @@ export const useCategory = () => {
       scope: 'space',
       title: t('group.resource'),
     });
+
+    // Connection group — the outside services the space's agents can reach.
+    const connectionItems: CategoryItem[] = [
+      // What connectors fire on their own: the event subscriptions agents made
+      // through them. Connectors themselves are managed in the Marketplace.
+      enableWebhook && {
+        icon: ZapIcon,
+        key: SettingsTabs.Automations,
+        label: t('tab.automations'),
+      },
+      // URLs outside systems call to wake an agent; made on each agent's page, managed here too.
+      enableWebhook && {
+        icon: WebhookIcon,
+        key: SettingsTabs.Webhooks,
+        label: t('tab.webhooks'),
+      },
+    ].filter(Boolean) as CategoryItem[];
+
+    // Every entry is conditional, so a self-hosted deployment may have none.
+    if (connectionItems.length > 0)
+      groups.push({
+        items: connectionItems,
+        key: SettingsGroupKey.Connection,
+        scope: 'space',
+        title: t('group.connection'),
+      });
 
     // Data & developer group — what the space stores and spent, and the keys
     // that act on it. API Key has a single home whichever flag turned it on.
@@ -336,6 +300,51 @@ export const useCategory = () => {
       title: t('group.data'),
     });
 
+    // Machine and app preferences — account settings, but low-frequency, so
+    // they come last (a flat sidebar reads them after the space groups) and
+    // the sidebar starts them collapsed.
+    const systemItems: CategoryItem[] = [
+      isDesktop && {
+        icon: EthernetPort,
+        key: SettingsTabs.Proxy,
+        label: t('tab.proxy'),
+      },
+      isDesktop && {
+        icon: TerminalSquare,
+        key: SettingsTabs.SystemTools,
+        label: t('tab.systemTools'),
+      },
+      // Diagnostics (route key `advanced`) holds desktop-only rows: the
+      // diagnostics package, debug logs and remote debugging.
+      isDesktop && {
+        icon: Stethoscope,
+        key: SettingsTabs.Advanced,
+        label: t('tab.diagnostics'),
+      },
+      enableOAuthApps && {
+        icon: AppWindowIcon,
+        key: SettingsTabs.OAuthApps,
+        label: tAuth('tab.oauthApps'),
+      },
+      {
+        icon: FlaskConical,
+        key: SettingsTabs.Labs,
+        label: tLabs('title'),
+      },
+      !hideDocs && {
+        icon: Info,
+        key: SettingsTabs.About,
+        label: t('tab.about'),
+      },
+    ].filter(Boolean) as CategoryItem[];
+
+    groups.push({
+      items: systemItems,
+      key: SettingsGroupKey.System,
+      scope: 'account',
+      title: t('group.systemDeveloper'),
+    });
+
     return groups;
   }, [
     t,
@@ -343,13 +352,13 @@ export const useCategory = () => {
     tLabs,
     tSubscription,
     enableBusinessFeatures,
+    codingPlansTab,
     hideDocs,
     mobile,
     showApiKeyManage,
     showProvider,
     enableOAuthApps,
     enableWebhook,
-    showAdvanced,
     avatarUrl,
     username,
   ]);

@@ -8,11 +8,11 @@ import {
   Building2,
   ChartColumnBigIcon,
   ChartPieIcon,
+  CodeXmlIcon,
   Coins,
   ContainerIcon,
   CreditCard,
   Database,
-  EllipsisIcon,
   EthernetPort,
   FlaskConical,
   GaugeIcon,
@@ -27,6 +27,7 @@ import {
   PaletteIcon,
   ScrollText,
   Sparkles,
+  Stethoscope,
   TagIcon,
   TerminalSquare,
   Trash2,
@@ -38,6 +39,7 @@ import {
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCodingPlansTab } from '@/business/client/hooks/useCodingPlansTab';
 import { type SettingsScope } from '@/features/SettingsSwitch/settingsScope';
 import { usePermission } from '@/hooks/usePermission';
 import { useElectronStore } from '@/store/electron';
@@ -108,6 +110,7 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
   const { hideDocs } = useServerConfigStore(featureFlagsSelectors);
   const enableWebhook = useServerConfigStore(serverConfigSelectors.enableWebhook);
   const enableBusinessFeatures = useServerConfigStore(serverConfigSelectors.enableBusinessFeatures);
+  const codingPlansTab = useCodingPlansTab();
   const [avatar, username] = useUserStore((s) => [
     userProfileSelectors.userAvatar(s),
     userProfileSelectors.nickName(s),
@@ -222,6 +225,13 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
               key: WorkspaceSettingsTabs.Plans,
               label: tSubscription('tab.plans'),
             },
+            // An optional business tab, sold alongside the subscription: listed
+            // only where its slot supplies a label.
+            codingPlansTab && {
+              icon: CodeXmlIcon,
+              key: WorkspaceSettingsTabs.CodingPlans,
+              label: codingPlansTab.label,
+            },
             {
               icon: ChartPieIcon,
               key: WorkspaceSettingsTabs.Usage,
@@ -280,26 +290,6 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
           scope: 'space',
           title: t('workspaceSetting.group.agent'),
         },
-        enableWebhook && {
-          items: [
-            // Every member sees the workspace's event subscriptions, so it is
-            // clear what fires the shared agents; managing one is per row.
-            {
-              icon: ZapIcon,
-              key: WorkspaceSettingsTabs.Automations,
-              label: t('tab.automations'),
-            },
-            // The workspace's agents' webhooks; made on each agent's page, managed here too.
-            {
-              icon: WebhookIcon,
-              key: WorkspaceSettingsTabs.Webhooks,
-              label: t('tab.webhooks'),
-            },
-          ] as WorkspaceSettingCategoryItem[],
-          key: WorkspaceSettingsGroupKey.Connection,
-          scope: 'space',
-          title: t('group.connection'),
-        },
         // What the workspace's agents run on and spend: machines, coding-agent
         // subscriptions, code environments and the drive. Each item keeps its
         // own gate; the group only puts the shared capacity in one place.
@@ -329,6 +319,26 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
           key: WorkspaceSettingsGroupKey.Resource,
           scope: 'space',
           title: t('group.resource'),
+        },
+        enableWebhook && {
+          items: [
+            // Every member sees the workspace's event subscriptions, so it is
+            // clear what fires the shared agents; managing one is per row.
+            {
+              icon: ZapIcon,
+              key: WorkspaceSettingsTabs.Automations,
+              label: t('tab.automations'),
+            },
+            // The workspace's agents' webhooks; made on each agent's page, managed here too.
+            {
+              icon: WebhookIcon,
+              key: WorkspaceSettingsTabs.Webhooks,
+              label: t('tab.webhooks'),
+            },
+          ] as WorkspaceSettingCategoryItem[],
+          key: WorkspaceSettingsGroupKey.Connection,
+          scope: 'space',
+          title: t('group.connection'),
         },
         // The Admin group is available to Admin and Owner.
         canManageWorkspace && {
@@ -369,7 +379,7 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
           title: t('group.data'),
         },
         // App preferences of the account set — low-frequency, so the sidebar
-        // starts it collapsed. Advanced and Labs are user preferences; OAuth
+        // starts it collapsed. Diagnostics (desktop only) and Labs are user preferences; OAuth
         // apps keep their Labs gate.
         {
           items: [
@@ -385,10 +395,10 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
               key: SettingsTabs.SystemTools,
               label: t('tab.systemTools'),
             },
-            {
-              icon: EllipsisIcon,
+            isDesktop && {
+              icon: Stethoscope,
               key: WorkspaceSettingsTabs.Advanced,
-              label: t('tab.advanced'),
+              label: t('tab.diagnostics'),
             },
             enableOAuthApps && {
               icon: AppWindowIcon,
@@ -423,6 +433,7 @@ export const useWorkspaceSettingCategory = (): WorkspaceSettingCategoryGroup[] =
       hideDocs,
       enableWebhook,
       enableBusinessFeatures,
+      codingPlansTab,
       avatarUrl,
       username,
     ],
